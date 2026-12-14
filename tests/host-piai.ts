@@ -27,6 +27,8 @@ interface HostFixture {
   /** 0.2.2-rc.2 起分类器先取报文**开头**的状态码，`classifyPiAiError` 引用这个常量。 */
   leadingHttpStatus: string
   isQuotaExceededError: string
+  /** 0.3.0-rc.2 起传输/超时措辞的识别从分类器正文拆成了这个函数。 */
+  transportCode: string
   classifyPiAiError: string
 }
 
@@ -42,6 +44,7 @@ export type HostCode =
   | 'SERVER'
   | 'TIMEOUT'
   | 'TRANSPORT'
+  | 'EMPTY_RESPONSE'
   | 'PI_AI_ERROR'
 
 export const hostFixture: HostFixture = JSON.parse(readFileSync(fixturePath, 'utf8')) as HostFixture
@@ -75,7 +78,8 @@ export function verifyFixtureAgainstInstalledHost(): { ok: boolean, reason?: str
   for (const [name, signature, snippet] of [
     ['LEADING_HTTP_STATUS', 'const LEADING_HTTP_STATUS =', `const LEADING_HTTP_STATUS = ${hostFixture.leadingHttpStatus}`],
     ['isQuotaExceededError', 'function isQuotaExceededError(detail) {', hostFixture.isQuotaExceededError],
-    ['classifyPiAiError', 'function classifyPiAiError(message) {', hostFixture.classifyPiAiError],
+    ['transportCode', 'function transportCode(message) {', hostFixture.transportCode],
+    ['classifyPiAiError', 'function classifyPiAiError(message, status, rawStopReason) {', hostFixture.classifyPiAiError],
   ] as const) {
     const at = raw.indexOf(signature)
     if (at < 0) return { ok: false, reason: `装机宿主里找不到 ${name}（已改名或结构变了？）` }
@@ -111,9 +115,10 @@ export const classifyPiAiError: (message: string) => HostCode = (() => {
   // eslint-disable-next-line no-new-func
   const factory = new Function(
     'QUOTA_EXCEEDED_CODE',
-    `${leading}${hostFixture.isQuotaExceededError}\n${hostFixture.classifyPiAiError}\nreturn classifyPiAiError`,
-  ) as (code: string) => (message: string) => HostCode
-  return factory(quotaCode)
+    'EMPTY_RESPONSE_CODE',
+    `${leading}${hostFixture.isQuotaExceededError}\n${hostFixture.transportCode}\n${hostFixture.classifyPiAiError}\nreturn classifyPiAiError`,
+  ) as (quotaCode: string, emptyResponseCode: string) => (message: string) => HostCode
+  return factory(quotaCode, 'EMPTY_RESPONSE')
 })()
 
 /**

@@ -326,15 +326,11 @@ pnpm exec dsh-connect-qoder doctor --json        # machine-readable output
 
 | Host | Peer range |
 | --- | --- |
-| DSH (`@deepseek-ai/*`) | `>=0.1.7-rc.1 <0.2.0-0 \|\| >=0.2.0-rc.1 <0.3.0-0 \|\| >=0.2.1-rc.1 <0.3.0-0 \|\| >=0.2.2-rc.1 <0.3.0-0` |
-| `@earendil-works/pi-ai` | `>=0.85.0 <0.88.0 \|\| >=1.0.0 <2.0.0` |
-| Node.js | `^22.19.0 \|\| >=24.0.0` |
+| DSH (`@deepseek-ai/*`) | `>=0.3.0-rc.2 <0.4.0-0` (`engines.dsh: ^0.3.0-rc.2`) |
+| `@earendil-works/pi-ai` | `^1.9.0` |
+| Node.js | `^24.22.3 \|\| >=26.13.1` |
 
-> Enforced by `tests/dsh-line.spec.ts`. DSH only ships prereleases, and node-semver admits a prerelease **only** when some comparator in the range names that exact `major.minor.patch` tuple *and* carries a prerelease tag — so every new line needs its own branch. Writing `>=0.1.7-rc.1 <0.3.0-0` silently excludes the whole `0.2.0-rc.*` line; likewise `>=0.2.0-rc.1` does **not** cover `0.2.1-rc.1` (which Desktop 0.2.1-rc.1 ships). The upper bound must keep `-0` (`<0.3.0` blocks nothing).
->
-> **Two semver readings coexist** (corrected by measurement in 1.1.2): **npm / pnpm installation** uses node-semver's **standard** reading, so a new patch line's rc (`0.2.2-rc.1` got its branch on 2026-11-05; `0.2.3-rc.1` is next) really does still need a hand-added branch — that is what `UNGATED_PRERELEASES` tracks. But the **host's plugin-compatibility gate does not use the standard reading**: `dsh-app-boot` calls `semver.satisfies(v, range, { includePrerelease: true })`, under which `>=0.2.1-rc.1 <0.3.0-0` alone covers the **whole `0.2.x` line** (`0.2.2-rc.1`, `0.2.9` all pass) while `0.3.0-rc.1` is still blocked by the ceiling. 1.1.0/1.1.1 claimed "no static range can cover any `0.2.x` prerelease" — true for npm, false for the host gate, now corrected.
->
-> **pi-ai gets its own row** because it changed major: Desktop 0.2.1-rc.1 moved pi-ai from 0.85 to 1.x, and the two generations consume different context shapes (1.x normalizes in its Models layer). The declaration and the runtime detection must agree — otherwise you get the silent tool-loss bug fixed in 1.1.0. See [`docs/DSH-0.2.1-RC1-FOLLOWUP.md`](docs/DSH-0.2.1-RC1-FOLLOWUP.md).
+> Enforced by `tests/dsh-line.spec.ts`. DSH 0.3.0-rc.2 reads `engines.dsh` (`^0.3.0-rc.2`) first; the dsh-* peer ranges remain for install-time declaration and npm/pnpm resolution. The upper bound stays `<0.4.0-0` so 0.4.0 prereleases are not silently admitted. The prerelease comparator in `>=0.3.0-rc.2` sits on the 0.3.0 tuple, so standard node-semver admits the whole 0.3.0 tuple (rc.2, rc.3, GA); a new patch line such as `0.3.1-rc.1` still needs a branch for npm, while the host gate's `includePrerelease` admits it — `UNGATED_PRERELEASES` pins that difference. pi-ai is declared separately because the 0.3.0-rc.2 host provides 1.9.0 and the declaration must agree with runtime detection (see [`docs/DSH-0.2.1-RC1-FOLLOWUP.md`](docs/DSH-0.2.1-RC1-FOLLOWUP.md) for the history).
 
 ### Previous host baseline: 0.2.2-rc.1 (measured 2026-11-05)
 
@@ -386,7 +382,24 @@ The host moved to `0.2.2-rc.3`. **No runtime code changed this round either** �
 
 > Per-package diffs (17 of the 329 packages pinned to rc.3 changed; all 11 imported ones are byte-identical) and the list of surfaces that look affected but are not are in [`docs/DSH-0.2.2-RC3-FOLLOWUP.md`](docs/DSH-0.2.2-RC3-FOLLOWUP.md).
 
-### Current host: 0.2.2-rc.5 (measured 2026-11-19)
+### Current host: 0.3.0-rc.2 (measured 2026-12-14)
+
+The host moved to 0.3.0-rc.2 (across the 0.2.3 prerelease line and 0.3.0 alpha/rc). Version 1.27.1 was refused because its dsh-* peer ceiling stopped at `<0.3.0-0`; this round adapts the plugin:
+
+| Check | Result |
+| --- | --- |
+| Compatibility gate | dsh-* peer ranges are now `>=0.3.0-rc.2 <0.4.0-0`, with `engines.dsh: ^0.3.0-rc.2` |
+| React 19 | Client peer/dev and type declarations moved to React 19.3; components use only `createElement` / hooks / `createPortal` and registered successfully in the real 0.3.0 shell |
+| Client package forms | ui-slots type imports use `/client`; the deleted `dsh-client-ui-settings-plugins` was removed from inject, peers and build externals |
+| `ResolvedPiAiProviderProfile` | New required `requestImageBudgetCount` (host default 20); the plugin assembles the profile by hand and now supplies it |
+| pi-ai / cordis / schemastery | Dev tree moved to pi-ai 1.9.0, cordis 4.2.0 and schemastery 3.20.0; the modern outgoing-body fixture passes on 1.9.0 |
+| Host failure classifier | 0.3.0-rc.2 changed to `classifyPiAiError(message, status, rawStopReason)` and split out `transportCode`; the fixture was re-extracted and the plugin error-text sanitization tests still pass |
+| Slots and settings shell | Qoder registrations for `settings.section`, `conversation.input.model.label` and `conversation.input.right` are active in the running page; the `sidebar.settings` store seat and settings DOM selectors are unchanged |
+| Regression | Both host/client `tsc` runs, vitest (1508 passed / 14 skipped) and `tsdown` are green |
+
+> See [`docs/DSH-0.3.0-RC2-FOLLOWUP.md`](docs/DSH-0.3.0-RC2-FOLLOWUP.md) for the per-guide reasoning and runtime verification.
+
+### Previous host baseline: 0.2.2-rc.5 (measured 2026-11-19)
 
 The host moved to `0.2.2-rc.5` (across rc.4 and rc.5). **No runtime code changed this round either** — pi-ai (`1.3.0`), cordis (`4.1.0`) and schemastery (`3.19.0`) still did not move, and both applicable upgrade guides land on the **DeepSeek model surface** (refusal error code, default search provider), which the plugin does not touch:
 

@@ -2,6 +2,41 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 1.28.0 (2026-12-14)
+
+> **适配 DSH Desktop 0.3.0-rc.2（跨 0.2.3 预发布线与 0.3.0）**：1.27.1 被拒绝加载的直接原因是
+> dsh-* peer 范围的上界停在 `<0.3.0-0`；放宽后还需要补宿主新类型要求的
+> `requestImageBudgetCount`，并迁移 React 19、已删除的 settings-plugins 包与
+> ui-slots 的 `/client` 出口。
+
+### 兼容性
+
+- `engines.dsh` 声明 `^0.3.0-rc.2`；dsh-* 的 peer/dev 范围统一为
+  `>=0.3.0-rc.2 <0.4.0-0`。
+- 客户端 React 升到 `^19.3.1`（含 `react-dom` 与 `@types/react` / `@types/react-dom`）；
+  移除 0.2.2-rc.3 已删除的 `@deepseek-ai/dsh-client-ui-settings-plugins` 的类型引用、
+  `dsh.client.inject` 项与构建 external。
+- `@deepseek-ai/dsh-client-ui-slots` 的类型引用改用 `/client` 出口（0.2.3-alpha.2 起的
+  动态插件包形态）。
+- 开发依赖树升到 DSH 0.3.0-rc.2、cordis 4.2.0、schemastery 3.20.0、pi-ai 1.9.0。
+- Node.js 最低版本对齐宿主 0.3.0 的要求（`^24.22.3 || >=26.13.1`），CI 同步升到 24.22.3。
+- `ResolvedPiAiProviderProfile` 新增必填 `requestImageBudgetCount`，插件显式补宿主默认值 20。
+
+### 测试
+
+- 版本门禁测试更新到 0.3.0 线，并新增 `engines.dsh` 断言。
+- 宿主失败分类器夹具从 0.3.0-rc.2 的 app.asar 重提取：新签名
+  `classifyPiAiError(message, status, rawStopReason)` 与拆出的 `transportCode`。
+- Node 测试里把 ui-slots 的 `SlotCore` 按 `/client` 解析到 `src/client/index.ts`；
+  pi-ai modern fixture 钉到 1.9.0。
+- `tsc`（host + client）、vitest 与 tsdown 全绿（1508 通过 / 14 跳过）。
+
+### 其余
+
+- 本机桌面 profile 以 `link:` 方式接入本工作区副本，确认 bundle 无兼容错误、
+  插件行 active，并确认客户端槽位实际注册；逐项依据见
+  [`docs/DSH-0.3.0-RC2-FOLLOWUP.md`](docs/DSH-0.3.0-RC2-FOLLOWUP.md)。
+
 ## 1.27.1 (2026-11-20)
 
 > **修 issue #48：上游 `code 147`（付费资源包余额不足）被误判成凭据失效，界面显示

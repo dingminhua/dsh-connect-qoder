@@ -1,6 +1,7 @@
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
 /**
@@ -44,6 +45,17 @@ const PACKAGE = JSON.parse(
 ) as { name: string, version: string }
 
 export default defineConfig({
+  resolve: {
+    // 0.2.3-alpha.2 起 ui-slots 的 `./client` 出口是浏览器模块加载器 bundle
+    // （`window.__ModuleLoader__.load(...)`），Node 测试直接 import 会失败。
+    // 按宿主升级指南，测试里把 `<包名>/client` 解析到包的 `src/client/index.ts`，
+    // 用的仍是同一份 `SlotCore` 实现。
+    alias: {
+      '@deepseek-ai/dsh-client-ui-slots/client': fileURLToPath(
+        new URL('./node_modules/@deepseek-ai/dsh-client-ui-slots/src/client/index.ts', import.meta.url),
+      ),
+    },
+  },
   define: {
     __DSH_QODER_VERSION__: JSON.stringify(PACKAGE.version),
     __DSH_QODER_PACKAGE_NAME__: JSON.stringify(PACKAGE.name),

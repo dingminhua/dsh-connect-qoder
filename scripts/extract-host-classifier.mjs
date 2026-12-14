@@ -38,7 +38,7 @@ import { fileURLToPath } from 'node:url'
  * `tmp` 目录串、`/Users/<name>/…` 这类前缀会被 `tests/privacy.spec.ts` 判死；
  * 而且夹具是随仓库发布的证据，读它的人要看到的是「哪个文件」，不是谁的机器。
  */
-const APP_LABEL = 'DeepSeek Harness.app/Contents/Resources/app.asar'
+const APP_LABEL = 'DeepSeek Harness/resources/app.asar'
 
 const DEFAULT_ASAR = '/Applications/DeepSeek Harness.app/Contents/Resources/app.asar'
 
@@ -60,8 +60,13 @@ const TARGETS = [
     kind: 'function',
   },
   {
+    key: 'transportCode',
+    signature: 'function transportCode(message) {',
+    kind: 'function',
+  },
+  {
     key: 'classifyPiAiError',
-    signature: 'function classifyPiAiError(message) {',
+    signature: 'function classifyPiAiError(message, status, rawStopReason) {',
     kind: 'function',
   },
 ]
@@ -187,13 +192,14 @@ function main(argv) {
     },
     quotaCodeConstant: existing.quotaCodeConstant,
     isQuotaExceededError: extracted.isQuotaExceededError,
+    transportCode: extracted.transportCode,
     classifyPiAiError: extracted.classifyPiAiError,
     leadingHttpStatus: extracted.leadingHttpStatus,
   }
 
   // `--check`：只回答「夹具与装机宿主是否一致」，CI 与非 macOS 上用它替代手抄。
   if (check) {
-    const same = ['isQuotaExceededError', 'classifyPiAiError', 'leadingHttpStatus']
+    const same = ['isQuotaExceededError', 'transportCode', 'classifyPiAiError', 'leadingHttpStatus']
       .every(key => collapse(existing[key] ?? '') === collapse(next[key]))
     if (!same) {
       console.error('夹具与装机宿主不一致 —— 跑一次不带 --check 的提取。')
