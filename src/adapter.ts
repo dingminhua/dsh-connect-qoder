@@ -76,6 +76,11 @@ const NO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
  * 50 is the Azure OpenAI limit the host aligned to; `10` is the host's default
  * offload step (rewrites the request prefix once per ten new images rather than
  * once per image). Raise the bound only against a measured gateway limit.
+ *
+ * `requestImageBudgetCount` joined the required set in host 0.3.0-rc.2: it is
+ * the fixed divisor of the aggregate image budget (default 20), independent of
+ * how many images are currently retained. The plugin assembles the profile by
+ * hand, so it must carry the host default explicitly.
  */
 const REQUEST_IMAGE_BUDGETS = {
   maxRequestImageBytes: 20_971_520,
@@ -83,6 +88,7 @@ const REQUEST_IMAGE_BUDGETS = {
   requestImageMaxBytes: 1_048_576,
   maxRequestImages: 50,
   imageOffloadCountQuantum: 10,
+  requestImageBudgetCount: 20,
 } as const
 
 /** Inert pi-ai auth plane: the route authenticates only through the shim secret. */

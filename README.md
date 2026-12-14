@@ -329,15 +329,11 @@ pnpm exec dsh-connect-qoder doctor --json        # 机器可读输出
 
 | 宿主 | peer 范围 |
 | --- | --- |
-| DSH（`@deepseek-ai/*`） | `>=0.1.7-rc.1 <0.2.0-0 \|\| >=0.2.0-rc.1 <0.3.0-0 \|\| >=0.2.1-rc.1 <0.3.0-0 \|\| >=0.2.2-rc.1 <0.3.0-0` |
-| `@earendil-works/pi-ai` | `>=0.85.0 <0.88.0 \|\| >=1.0.0 <2.0.0` |
-| Node.js | `^22.19.0 \|\| >=24.0.0` |
+| DSH（`@deepseek-ai/*`） | `>=0.3.0-rc.2 <0.4.0-0`（`engines.dsh: ^0.3.0-rc.2`） |
+| `@earendil-works/pi-ai` | `^1.9.0` |
+| Node.js | `^24.22.3 \|\| >=26.13.1` |
 
-> 范围由 `tests/dsh-line.spec.ts` 强制。DSH 至今只发预发布，而 node-semver 只有当范围里*某个*比较符与该版本的 `major.minor.patch` 元组完全一致、且自身也带预发布标签时，才会放行预发布版本。所以每开一条新线就得加一条分支：只写 `>=0.1.7-rc.1 <0.3.0-0` 会**静默排除整条 `0.2.0-rc.*`**（`0.2.0-rc.2` 曾是 `latest`），同理 `>=0.2.0-rc.1` 这一支**不含 `0.2.1-rc.1`**（桌面端 0.2.1-rc.1 已发布）。上界仍须带 `-0`（`<0.3.0` 不挡任何东西）。
->
-> **两套语义并存**（1.1.2 实测更正）：npm / pnpm 安装走 node-semver **标准**语义，新补丁号的 rc（`0.2.2-rc.1` 已于 2026-11-05 补齐分支，下一个待补的是 `0.2.3-rc.1`）**确实**仍需手工追加一条分支 —— `UNGATED_PRERELEASES` 就是这份可见的待办表。但**宿主的插件兼容门禁不是标准语义**：`dsh-app-boot` 用 `semver.satisfies(v, range, { includePrerelease: true })`，在这个语义下 `>=0.2.1-rc.1 <0.3.0-0` 一支就覆盖**整条 `0.2.x` 线**（`0.2.2-rc.1`、`0.2.9` 都放行），`0.3.0-rc.1` 仍被上界拦住。1.1.0/1.1.1 曾断言「没有任何静态范围能覆盖任意 `0.2.x` 预发布」，那句话只对 npm 成立，对宿主门禁不成立，已更正。GA 版本（如 `0.2.1`）对既有分支本来就判 true。
->
-> **pi-ai 单独列一行**是因为它换了主版本：0.2.1-rc.1 宿主把 pi-ai 从 0.85 换到 1.x，而两代的上下文契约不同（1.x 在 Models 层归一化）。声明与检测必须一致，否则就是 1.1.0 修掉的那个静默丢工具缺陷 —— 详见 [`docs/DSH-0.2.1-RC1-FOLLOWUP.md`](docs/DSH-0.2.1-RC1-FOLLOWUP.md)。
+> 范围由 `tests/dsh-line.spec.ts` 强制。DSH 0.3.0-rc.2 的兼容门禁先读 `engines.dsh`（`^0.3.0-rc.2`），dsh-* peer 范围用于安装期声明与 npm/pnpm 解析；上界写 `<0.4.0-0`，阻止 0.4.0 线的预发布被静默放行。`>=0.3.0-rc.2` 的预发布比较符落在 0.3.0 元组上，按 node-semver 标准语义覆盖整个 0.3.0 元组（rc.2、rc.3、GA）；下一个补丁号（如 `0.3.1-rc.1`）在 npm 侧仍需新分支，而宿主门禁的 `includePrerelease` 会放行它 —— 两条语义的差异由 `UNGATED_PRERELEASES` 钉住。pi-ai 单独声明是因为宿主 0.3.0-rc.2 提供 1.9.0，声明与运行期检测必须一致（历史背景见 [`docs/DSH-0.2.1-RC1-FOLLOWUP.md`](docs/DSH-0.2.1-RC1-FOLLOWUP.md)）。
 
 ### 上一轮宿主基线：0.2.2-rc.1（2026-11-05 实测）
 
@@ -393,7 +389,24 @@ schemastery（`3.19.0`）还是没换，rc.3 的内容几乎全部来自一个 c
 > 逐包 diff（329 个钉在 rc.3 的包里 17 个有实质变化、11 个被 import 的逐字节相同）与「哪些面看起来
 > 要改其实不用」的清单见 [`docs/DSH-0.2.2-RC3-FOLLOWUP.md`](docs/DSH-0.2.2-RC3-FOLLOWUP.md)。
 
-### 当前宿主：0.2.2-rc.5（2026-11-19 实测）
+### 当前宿主：0.3.0-rc.2（2026-12-14 实测）
+
+宿主升到 0.3.0-rc.2（跨 0.2.3 整条预发布线与 0.3.0 的 alpha/rc）。1.27.1 因 dsh-* peer 上界停在 `<0.3.0-0` 被拒绝加载；本轮完成适配：
+
+| 检查项 | 结论 |
+| --- | --- |
+| 兼容门禁 | dsh-* peer 统一改为 `>=0.3.0-rc.2 <0.4.0-0`，并补 `engines.dsh: ^0.3.0-rc.2` |
+| React 19 | 客户端 peer/dev 与类型声明升到 React 19.3 线；组件只使用 `createElement` / hooks / `createPortal`，在 0.3.0 外壳中真实注册成功 |
+| 客户端包形态 | ui-slots 类型引用改为 `/client`；已删除的 `dsh-client-ui-settings-plugins` 从 inject、peer 与构建 external 移除 |
+| `ResolvedPiAiProviderProfile` | 新增必填 `requestImageBudgetCount`（宿主默认 20），插件手工拼 profile，已显式补齐 |
+| pi-ai / cordis / schemastery | 开发树升到 pi-ai 1.9.0、cordis 4.2.0、schemastery 3.20.0；modern outgoing-body fixture 在 1.9.0 上全绿 |
+| 宿主失败分类器 | 0.3.0-rc.2 改为 `classifyPiAiError(message, status, rawStopReason)` 并拆出 `transportCode`；夹具已按新宿主重提取，插件的错误文案净化用例仍全绿 |
+| 槽位与设置页 | `settings.section`、`conversation.input.model.label`、`conversation.input.right` 的 Qoder 注册在运行中的页面上均为 active；`sidebar.settings` 的 store 座位与设置面板 DOM 选择器核对未变 |
+| 回归 | host/client 两套 `tsc`、vitest（1508 通过 / 14 跳过）与 `tsdown` 全绿 |
+
+> 逐项依据、适用/跳过的升级指南与运行验证见 [`docs/DSH-0.3.0-RC2-FOLLOWUP.md`](docs/DSH-0.3.0-RC2-FOLLOWUP.md)。
+
+### 上一轮宿主基线：0.2.2-rc.5（2026-11-19 实测）
 
 宿主升到 `0.2.2-rc.5`（跨 rc.4、rc.5 两个版本）。**这一轮同样不改运行时代码** —— pi-ai
 （`1.3.0`）、cordis（`4.1.0`）、schemastery（`3.19.0`）还是没换，两条适用升级指南都落在

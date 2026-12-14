@@ -19,11 +19,11 @@
  *   - 无 key 的一条打到 `keyed` 宿主：抛 `keyed slot … requires options.key`，
  *     标签直接消失。
  *
- * 两条都用**真的** `SlotCore`（`@deepseek-ai/dsh-client-ui-slots`）声明出来跑，
+ * 两条都用**真的** `SlotCore`（`@deepseek-ai/dsh-client-ui-slots/client`）声明出来跑，
  * 所以约束是宿主的，不是这份用例编的。
  */
 import { describe, expect, it } from 'vitest'
-import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots'
+import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
   declaredSlotKind,
   type ModelLabelSeatKind,

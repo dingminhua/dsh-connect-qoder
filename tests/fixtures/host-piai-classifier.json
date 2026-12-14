@@ -2,16 +2,17 @@
   "_comment": "DSH 宿主的 pi-ai 失败分类器原文，逐字从 app.asar 提取。测试直接 eval 这段源码，因此断言的是宿主的真实行为。",
   "_refresh": "node scripts/extract-host-classifier.mjs（--check 只比对不写）",
   "source": {
-    "app": "DeepSeek Harness.app/Contents/Resources/app.asar",
-    "dshVersion": "0.2.2-rc.5",
-    "asarSha256": "6f019878f523428f452957dbaad601c6468051df4093eda8af751ec65226f88e",
-    "extractedAt": "2026-11-19"
+    "app": "DeepSeek Harness/resources/app.asar",
+    "dshVersion": "0.3.0-rc.2",
+    "asarSha256": "538cc0e286ab6b41e3e7f0c9e24452a536f066e81d82a06ba5378800060ce32c",
+    "extractedAt": "2026-12-14"
   },
   "quotaCodeConstant": {
     "QUOTA": "Account-token quota replenished through the first-party billing page",
     "ACCOUNT_QUOTA": "subscription/plan quota"
   },
   "isQuotaExceededError": "function isQuotaExceededError(detail) {\n\treturn /\\binsufficient[\\s_-]+(?:quota|balance|credits?)\\b/i.test(detail) || /\\b(?:quota|usage[\\s_-]+limit)[\\s_-]+(?:exceeded|exhausted|reached)\\b/i.test(detail) || /\\bexceed(?:ed|s)?[\\s_-]+(?:(?:your|the)[\\s_-]+)?(?:current[\\s_-]+)?quota\\b/i.test(detail) || /\\b(?:balance|credits?)[\\s_-]+(?:exhausted|depleted)\\b/i.test(detail) || /\\bout[\\s_-]+of[\\s_-]+(?:credits?|budget)\\b/i.test(detail);\n}",
-  "classifyPiAiError": "function classifyPiAiError(message) {\n\tconst statusSource = LEADING_HTTP_STATUS.exec(message)?.[0] ?? message;\n\tif (/\\b(?:401|403)\\b/.test(statusSource)) return \"AUTH\";\n\tif (isQuotaExceededError(message)) return QUOTA_EXCEEDED_CODE;\n\tif (/\\b429\\b/.test(statusSource) || /rate.?limit/i.test(message)) return \"RATE_LIMIT\";\n\tif (/\\b413\\b/.test(statusSource) || /failed to buffer the request body:\\s*length limit exceeded|payload too large|request body too large/i.test(message)) return \"INVALID_REQUEST\";\n\tif (/\\b400\\b/.test(statusSource) || /invalid.?request/i.test(message)) return \"INVALID_REQUEST\";\n\tif (/\\b5\\d\\d\\b/.test(statusSource)) return \"SERVER\";\n\tif (/\\btime(?:d)?\\s*out\\b|timeout/i.test(message)) return \"TIMEOUT\";\n\tif (/stream ended (?:before|without)\\b/i.test(message)) return \"TRANSPORT\";\n\tif (/\\b(?:network|connection|socket|fetch)\\b|\\bECONN[A-Z]+\\b/i.test(message) || /\\b(?:other side closed|HTTP2 request did not get a response|WebSocket closed unexpectedly)\\b/i.test(message) || /\\bterminated\\b|premature close/i.test(message)) return \"TRANSPORT\";\n\treturn \"PI_AI_ERROR\";\n}",
+  "transportCode": "function transportCode(message) {\n\tif (/\\btime(?:d)?\\s*out\\b|timeout/i.test(message)) return \"TIMEOUT\";\n\tif (/stream ended (?:before|without)\\b/i.test(message)) return \"TRANSPORT\";\n\tif (/\\b(?:network|connection|socket|fetch)\\b|\\bECONN[A-Z]+\\b/i.test(message) || /\\b(?:other side closed|HTTP2 request did not get a response|WebSocket closed unexpectedly)\\b/i.test(message) || /\\bterminated\\b|premature close/i.test(message)) return \"TRANSPORT\";\n}",
+  "classifyPiAiError": "function classifyPiAiError(message, status, rawStopReason) {\n\tconst statusSource = status === void 0 ? LEADING_HTTP_STATUS.exec(message)?.[0] ?? message : String(status);\n\tif (/\\b(?:401|403)\\b/.test(statusSource)) return \"AUTH\";\n\tif (isQuotaExceededError(message)) return QUOTA_EXCEEDED_CODE;\n\tif (/\\b429\\b/.test(statusSource) || /rate.?limit/i.test(message)) return \"RATE_LIMIT\";\n\tif (/\\b413\\b/.test(statusSource) || /failed to buffer the request body:\\s*length limit exceeded|payload too large|request body too large/i.test(message)) return \"INVALID_REQUEST\";\n\tif (/\\b400\\b/.test(statusSource) || /invalid.?request/i.test(message)) return \"INVALID_REQUEST\";\n\tif (/\\b5\\d\\d\\b/.test(statusSource)) return \"SERVER\";\n\tif (status === void 0 && /upstream.?sse.?stream.?failed/i.test(message)) return \"TRANSPORT\";\n\tif (status === void 0 && rawStopReason === \"MALFORMED_RESPONSE\") return \"SERVER\";\n\tif (status === void 0 && /returned an empty response/i.test(message)) return EMPTY_RESPONSE_CODE;\n\tif (status === void 0 && /^Throttling error:/i.test(message)) return \"RATE_LIMIT\";\n\treturn transportCode(message) ?? \"PI_AI_ERROR\";\n}",
   "leadingHttpStatus": "/^[45]\\d\\d\\b/;"
 }
