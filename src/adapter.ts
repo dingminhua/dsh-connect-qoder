@@ -78,6 +78,8 @@ const NO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
  * once per image). Raise the bound only against a measured gateway limit.
  */
 const REQUEST_IMAGE_BUDGETS = {
+  // DSH 0.3.0-rc.2 allocates the byte budget across 20 images by default.
+  requestImageBudgetCount: 20,
   maxRequestImageBytes: 20_971_520,
   requestImagePixelBudget: 4_194_304,
   requestImageMaxBytes: 1_048_576,

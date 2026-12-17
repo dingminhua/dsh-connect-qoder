@@ -9,7 +9,7 @@
  */
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   findDeviceRiskComponent,
   parseWindowsUninstallDirs,
@@ -24,6 +24,11 @@ import {
   type WindowsRegistryProbe,
 } from '../src/device-risk.ts'
 import { QODER_REGIONS, QoderUpstreamClient } from '../src/upstream.ts'
+
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs')>()
+  return { ...actual, existsSync: vi.fn(actual.existsSync) }
+})
 
 const UMID_PATH_ENV = 'QODER_UMID_PATH'
 let savedEnv: string | undefined
@@ -215,17 +220,21 @@ describe('用量查询的 sash 头按区域附加', () => {
 
 describe('本机组件探测', () => {
   it('国内版优先 Qoder CN，国际版优先 Qoder', () => {
-    // 这条断言说的是**候选表**的区域优先级。`QODER_UMID_PATH` 是用户的显式指定、优先级在
-    // 候选表之上（由下一条用例专门覆盖），留着它这条就测错了对象 —— 比如用户按报错提示
-    // 把路径指到国际版组件上时，国内版这里会拿到国际版路径，于是断言失败。
     delete process.env[UMID_PATH_ENV]
-    const cn = findDeviceRiskComponent('cn')
-    const global = findDeviceRiskComponent('global')
-    // 组件存在时，各自的优先路径必须命中自己那一侧（设备身份与区域绑定）。
-    // macOS 路径带 `.app`（`Qoder CN.app` / `Qoder.app`），Windows 路径带
-    // `Programs\Qoder CN\` / `Programs\Qoder\` —— 断言只认目录名里的 App 名。
-    if (cn !== undefined) expect(cn).toMatch(/Qoder CN/i)
-    if (global !== undefined) expect(global).toMatch(/[\\/]Qoder([\\/]|\.app)/i)
+    // 模拟两个区域的组件都存在，直接验证候选顺序和单组件回退。
+    const international = /[\\/]Qoder([\\/]|\.app)/i
+    const domestic = /[\\/]Qoder CN([\\/]|\.app)/i
+    const exists = vi.mocked(existsSync)
+    try {
+      exists.mockImplementation(path => international.test(String(path)) || domestic.test(String(path)))
+      expect(findDeviceRiskComponent('cn')).toMatch(domestic)
+      expect(findDeviceRiskComponent('global')).toMatch(international)
+
+      exists.mockImplementation(path => domestic.test(String(path)))
+      expect(findDeviceRiskComponent('global')).toMatch(domestic)
+    } finally {
+      exists.mockReset()
+    }
   })
 })
 

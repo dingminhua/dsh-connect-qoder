@@ -23,7 +23,7 @@
  * 所以约束是宿主的，不是这份用例编的。
  */
 import { describe, expect, it } from 'vitest'
-import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots'
+import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots/src/client/index.ts'
 import {
   declaredSlotKind,
   type ModelLabelSeatKind,

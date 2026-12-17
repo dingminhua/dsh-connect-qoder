@@ -41,7 +41,7 @@ function manifest(): {
 const LOWER_BOUND = '>=0.1.7-rc.1'
 const BRANCH_0_2 = '>=0.2.0-rc.1'
 const UPPER_BOUND = '<0.3.0-0'
-const DECLARED_RANGE = `${LOWER_BOUND} <0.2.0-0 || ${BRANCH_0_2} ${UPPER_BOUND} || >=0.2.1-rc.1 ${UPPER_BOUND} || >=0.2.2-rc.1 ${UPPER_BOUND}`
+const DECLARED_RANGE = `${LOWER_BOUND} <0.2.0-0 || ${BRANCH_0_2} ${UPPER_BOUND} || >=0.2.1-rc.1 ${UPPER_BOUND} || >=0.2.2-rc.1 ${UPPER_BOUND} || 0.3.0-rc.2`
 
 /**
  * Pre-releases that have actually been published for DSH packages, split by the
@@ -169,6 +169,13 @@ function declaredRange(): string {
 }
 
 describe('declared DSH host line', () => {
+  it('admits the tested 0.3.0-rc.2 build in npm and in the host', () => {
+    const range = declaredRange()
+    expect(semver.satisfies('0.3.0-rc.2', range)).toBe(true)
+    expect(semver.satisfies('0.3.0-rc.2', range, { includePrerelease: true })).toBe(true)
+    expect(semver.satisfies('0.3.0-rc.3', range, { includePrerelease: true })).toBe(false)
+  })
+
   it('declares every dsh package the plugin actually imports', () => {
     // 反向兜底：这套是源码真实 import 的那批（host 侧）。少一条意味着
     // 有人删声明却没删引用，或反之——两者都该当场发现。
@@ -187,7 +194,6 @@ describe('declared DSH host line', () => {
       '@deepseek-ai/dsh-client-locale',
       '@deepseek-ai/dsh-client-ui-renderer',
       '@deepseek-ai/dsh-client-ui-settings',
-      '@deepseek-ai/dsh-client-ui-settings-plugins',
       '@deepseek-ai/dsh-client-ui-slots',
     ]))
   })
@@ -272,11 +278,12 @@ describe('declared DSH host line', () => {
     }
   })
 
-  it('host gate: the ceiling still bites on 0.3.x and above', () => {
+  it('host gate: the ceiling excludes other builds on 0.3.x and above', () => {
     const hostAdmits = (v: string): boolean =>
       semver.satisfies(v, declaredRange(), { includePrerelease: true })
     // includePrerelease 放宽的是「预发布标签」，不是「主次版本」。
     expect(hostAdmits('0.3.0-rc.1')).toBe(false)
+    expect(hostAdmits('0.3.0-rc.3')).toBe(false)
     expect(hostAdmits('1.0.0-rc.1')).toBe(false)
   })
 

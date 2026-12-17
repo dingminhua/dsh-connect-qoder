@@ -16,7 +16,6 @@
 import { QODER_SETTINGS_NAMESPACE_CANDIDATES, QODER_SETTINGS_NS, QODER_SIDEBAR_PANEL_ID, QODER_USAGE_PATH, sidebarPanelEnabledOf, withQoderRegion } from '../status-paths.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
-import type {} from '@deepseek-ai/dsh-client-ui-settings-plugins/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
